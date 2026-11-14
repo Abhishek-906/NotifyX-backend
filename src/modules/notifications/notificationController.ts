@@ -7,24 +7,25 @@ import { AppError } from "../../utils/AppError";
 import { userService } from "../users/userService";
 import { getIO, getUserSocketMap } from "../../utils/socket";
 import { User } from "../users/userModel";
+import { Notification } from "./notificationModel";
 
 export const notificationController = {
   createNotification: asyncHandler(
     async (req: Request, res: Response, next: NextFunction) => {
       const senderUserId = (req as any).user?.userId;
-      console.log("user data:", (req as any).user?.role );
+      console.log("user data:", (req as any).user?.role);
       if (!senderUserId) {
         return next(new AppError("Unauthorized", 401));
       }
 
       const { receiverUserId, title, message } = (req as any).validated;
 
-     if((req as any).user?.role!='SUPERADMIN'){
-        const child = await User.findOne({_id:receiverUserId});
-        if(child?.parentId!=senderUserId){
-         return next(new AppError("You do not have permission to send a notification to this user.", 403));
+      if ((req as any).user?.role != 'SUPERADMIN') {
+        const child = await User.findOne({ _id: receiverUserId });
+        if (child?.parentId != senderUserId) {
+          return next(new AppError("You do not have permission to send a notification to this user.", 403));
         }
-     }
+      }
       const notification = await notificationService.createNotification({
         receiverUserId,
         title,
@@ -44,13 +45,14 @@ export const notificationController = {
         senderUserId: notification.senderUserId,
         createdAt: notification.createdAt,
         receiverUserId: receiverUserId,
-        isRead:false
+        isRead: false
       }
       // only emit if online
       if (socketId) {
 
         io.to(socketId).emit("new_notification", sendMessage);
-
+        await Notification.updateOne({ _id: notification._id }, { $set: { deliveredAt: new Date() } })
+      
         console.log(`Notification emitted to ${receiverUserId}`);
       } else {
         console.log(`User ${receiverUserId} is offline`);
@@ -71,7 +73,7 @@ export const notificationController = {
       if (!senderUserId) {
         return next(new AppError("Unauthorized", 401));
       }
-      const { receiverUserIds , title, message, includeHierarchy } = (req as any).validated;
+      const { receiverUserIds, title, message, includeHierarchy } = (req as any).validated;
 
       const notifications = await notificationService.createNotificationForMultiUser({
         receiverUserIds,
@@ -84,30 +86,32 @@ export const notificationController = {
       const io = getIO();
       const sockets = getUserSocketMap();
 
-      notifications.forEach((notification) => {
-    
-     const receiverUserId =  notification.receiverUserId.toString();
-      const socketId = sockets.get(receiverUserId);
+      for (const notification of notifications) {
 
-      const sendMessage = {
-        _id: notification._id,
-        title: notification.title,
-        message: notification.message,
-        senderUserId: notification.senderUserId,
-        createdAt: notification.createdAt,
-        receiverUserId: receiverUserId,
-        isRead:false
-      }
 
-      console.log("sendMessage in multi user", sendMessage);
-      // only emit if online
-      if (socketId) {
-        io.to(socketId).emit("new_notification", sendMessage);
-        console.log(`Notification emitted to ${receiverUserId}`);
-      } else {
-        console.log(`User ${receiverUserId} is offline`);
+        const receiverUserId = notification.receiverUserId.toString();
+        const socketId = sockets.get(receiverUserId);
+
+        const sendMessage = {
+          _id: notification._id,
+          title: notification.title,
+          message: notification.message,
+          senderUserId: notification.senderUserId,
+          createdAt: notification.createdAt,
+          receiverUserId: receiverUserId,
+          isRead: false
+        }
+
+        console.log("sendMessage in multi user", sendMessage);
+        // only emit if online
+        if (socketId) {
+          io.to(socketId).emit("new_notification", sendMessage);
+          console.log(`Notification emitted to ${receiverUserId}`);
+          await Notification.updateOne({ _id: notification._id }, { $set: { deliveredAt: new Date() } })
+        } else {
+          console.log(`User ${receiverUserId} is offline`);
+        }
       }
-      })
 
       return sendResponse(
         res,

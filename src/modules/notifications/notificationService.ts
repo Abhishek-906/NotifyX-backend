@@ -2,6 +2,8 @@ import { Notification } from "./notificationModel";
 import { AppError } from "../../utils/AppError";
 import { User } from "../users/userModel";
 import { auditService } from "../audit/auditService";
+import { getUserSocketMap } from "../../utils/socket";
+
 
 type CreateNotificationServiceInput = {
   senderUserId: string;
@@ -53,7 +55,7 @@ export const notificationService = {
         notificationTitle: data.title,
       },
     });
-
+   
     return notification;
   },
 
@@ -228,8 +230,19 @@ export const notificationService = {
     }
     return notification;
   },
+
   markAllAsRead: async (userId: string) => {
     const result = await Notification.updateMany({ receiverUserId: userId, isRead: false }, { isRead: true });
     return result;
   },
+
+  markNotificationsAsDelivered: async( userId: string)=>{
+     const notifications = await Notification.updateMany({
+        receiverUserId:userId,
+        deliveredAt:null
+     },
+    {
+      $set: {deliveredAt: new Date()}
+    })
+  }
 };

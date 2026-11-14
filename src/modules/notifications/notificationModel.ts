@@ -1,11 +1,11 @@
 import mongoose, { Schema, Document } from "mongoose";
-import { boolean } from "zod";
 
 export interface INotification extends Document{
   senderUserId:  mongoose.Types.ObjectId;
   receiverUserId: mongoose.Types.ObjectId;
   title:string;
   message: string;
+  deliveredAt:Date | null;
   isRead: boolean;
   createdAt: Date;
 }
@@ -29,6 +29,10 @@ const notificationSchema = new mongoose.Schema<INotification>({
       type:String,
       required:true
     },
+    deliveredAt:{
+       type:Date ,
+       default:null
+    } ,
     isRead:{
       type:Boolean,
       default:false

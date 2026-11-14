@@ -7,6 +7,7 @@ import { Server } from "socket.io";
 import { setIO, getUserSocketMap } from "./utils/socket";
 import jwt from "jsonwebtoken";
 import { User } from "./modules/users/userModel";
+import { notificationService } from "./modules/notifications/notificationService";
 
 async function startServer() {
   try {
@@ -54,6 +55,7 @@ async function startServer() {
 
           if (loggendInUser.role == 'SUPERADMIN'  || loggendInUser.isBlocked == false && logginUserParent?.isBlocked == false) {
             userSocketMap.set(userId, socket.id);
+           await  notificationService.markNotificationsAsDelivered(userId);
             console.log(`Mapped ${userId} → ${socket.id}`);
           }else{
               socket.disconnect(true);

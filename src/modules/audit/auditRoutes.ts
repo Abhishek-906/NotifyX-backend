@@ -6,10 +6,10 @@ import { auditController } from "./auditController";
 const auditRoutes = Router();
 
 auditRoutes.get(
-  "/recent",
+  "/",
   authMiddleware,
   roleMiddleware("SUPERADMIN", "ADMIN"),
-  auditController.getRecentAudits,
+  auditController.getAudits,
 );
 
 export default auditRoutes;
