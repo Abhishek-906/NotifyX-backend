@@ -13,7 +13,6 @@ export const notificationController = {
   createNotification: asyncHandler(
     async (req: Request, res: Response, next: NextFunction) => {
       const senderUserId = (req as any).user?.userId;
-      console.log("user data:", (req as any).user?.role);
       if (!senderUserId) {
         return next(new AppError("Unauthorized", 401));
       }

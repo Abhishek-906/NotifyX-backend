@@ -5,7 +5,8 @@ export type AuditAction =
   | "ACCOUNT_BLOCKED"
   | "ACCOUNT_UNBLOCKED"
   | "NOTIFICATION_SENT"
-  | "BULK_NOTIFICATION_SENT";
+  | "BULK_NOTIFICATION_SENT"
+  | "SCHEDULED_NOTIFICATION_CREATED";
 
 export interface IAudit extends Document {
   actorUserId: mongoose.Types.ObjectId;
@@ -31,6 +32,7 @@ const auditSchema = new Schema<IAudit>(
         "ACCOUNT_UNBLOCKED",
         "NOTIFICATION_SENT",
         "BULK_NOTIFICATION_SENT",
+        "SCHEDULED_NOTIFICATION_CREATED",
       ],
       required: true,
     },

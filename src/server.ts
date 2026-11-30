@@ -14,6 +14,7 @@ async function startServer() {
     dotenv.config();
     await connectDb();
 
+
     await seedSuperAdmin();
 
     const PORT = Number(process.env.PORT) || 3000;
@@ -26,6 +27,8 @@ async function startServer() {
     });
 
     setIO(io);
+    await import("./workers/scheduledNotificationWorker");
+    console.log("Scheduled notification worker started");
 
     const userSocketMap = getUserSocketMap();
 
@@ -45,20 +48,20 @@ async function startServer() {
           const loggendInUser = await User.findOne({ _id: userId });
           if (!loggendInUser) {
             socket.disconnect(true);
-            return ;
+            return;
           }
           const logginUserParent = await User.findOne({ _id: loggendInUser.parentId });
-           if(loggendInUser.role!='SUPERADMIN' && !logginUserParent){
+          if (loggendInUser.role != 'SUPERADMIN' && !logginUserParent) {
             socket.disconnect(true);
             return;
-           }
+          }
 
-          if (loggendInUser.role == 'SUPERADMIN'  || loggendInUser.isBlocked == false && logginUserParent?.isBlocked == false) {
+          if (loggendInUser.role == 'SUPERADMIN' || loggendInUser.isBlocked == false && logginUserParent?.isBlocked == false) {
             userSocketMap.set(userId, socket.id);
-           await  notificationService.markNotificationsAsDelivered(userId);
+            await notificationService.markNotificationsAsDelivered(userId);
             console.log(`Mapped ${userId} → ${socket.id}`);
-          }else{
-              socket.disconnect(true);
+          } else {
+            socket.disconnect(true);
             return;
           }
         } catch {

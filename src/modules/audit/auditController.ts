@@ -11,6 +11,7 @@ const auditActions: AuditAction[] = [
   "ACCOUNT_UNBLOCKED",
   "NOTIFICATION_SENT",
   "BULK_NOTIFICATION_SENT",
+  "SCHEDULED_NOTIFICATION_CREATED",
 ];
 
 const readQueryValue = (value: unknown) =>

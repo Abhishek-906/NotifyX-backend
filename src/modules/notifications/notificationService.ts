@@ -244,5 +244,7 @@ export const notificationService = {
     {
       $set: {deliveredAt: new Date()}
     })
-  }
+  },
+
+  
 };
